@@ -249,3 +249,120 @@ body {
   outline: 2px solid var(--accent-emerald);
   outline-offset: 2px;
 }
+
+/* Modern Web Guidance: validate auth inputs only after interaction */
+.auth-input {
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-input:user-invalid {
+  border-color: rgb(225 29 72 / 0.72);
+  background-color: rgb(255 241 242 / 0.78);
+}
+
+.dark .auth-input:user-invalid {
+  border-color: rgb(251 113 133 / 0.72);
+  background-color: rgb(76 5 25 / 0.35);
+}
+
+.auth-input:user-valid:not(:placeholder-shown) {
+  border-color: rgb(5 150 105 / 0.65);
+}
+
+.auth-error-msg {
+  display: none;
+}
+
+.auth-input:user-invalid + .auth-error-msg,
+.auth-field:has(.auth-input:user-invalid) .auth-error-msg {
+  display: flex;
+}
+
+.auth-field:has(.auth-input:user-invalid) .auth-rules-list {
+  color: rgb(190 18 60);
+}
+
+.dark .auth-field:has(.auth-input:user-invalid) .auth-rules-list {
+  color: rgb(253 164 175);
+}
+
+/* Visually hidden helper for screen reader live regions */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Modern Web Guidance: Responsive Admin Table with container queries */
+.admin-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.admin-table tbody th {
+  text-align: start;
+}
+
+@container (width < 720px) {
+  .admin-table,
+  .admin-table thead,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table th,
+  .admin-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tbody tr {
+    margin-block-end: 0.85rem;
+    border-radius: 1.25rem;
+    border: 1px solid var(--border-glass-edge);
+    background: var(--surface-glass-subtle);
+    padding: 0.75rem 0.9rem;
+  }
+
+  .admin-table tbody th,
+  .admin-table tbody td {
+    padding: 0.3rem 0 !important;
+    border: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .admin-table tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+}
+

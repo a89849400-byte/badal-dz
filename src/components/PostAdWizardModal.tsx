@@ -20,6 +20,7 @@ import type {
 import { CATEGORIES } from '../data/categories';
 import { WILAYAS, getWilayaByCode } from '../data/wilayas';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { MorphModal } from './MorphModal';
 import { ListingCard } from './ListingCard';
@@ -55,8 +56,8 @@ async function compressImageToDataUrl(file: File): Promise<string> {
 
 export function PostAdWizardModal() {
   const { t, lang, isRtl, pick } = useLanguage();
+  const { currentUser } = useAuth();
   const {
-    user,
     wizardOpen,
     editingListing,
     closeWizard,
@@ -190,7 +191,7 @@ export function PostAdWizardModal() {
 
   const previewListing: Listing = {
     id: 'preview',
-    ownerId: user.id,
+    ownerId: currentUser?.id ?? 'preview-user',
     titleAr: title.trim() || t.wizardTitlePlaceholder,
     titleFr: title.trim() || t.wizardTitlePlaceholder,
     descriptionAr: description,
@@ -209,7 +210,22 @@ export function PostAdWizardModal() {
     status: 'active',
     views: 0,
     createdAt: new Date().toISOString(),
-    seller: user,
+    seller: currentUser ?? {
+      id: 'preview-user',
+      nameAr: 'عضو بدّل',
+      nameFr: 'Membre BadalDZ',
+      initials: 'DZ',
+      avatarColor: 'bg-emerald-600',
+      phone: '',
+      wilayaCode,
+      verifiedPhone: false,
+      verifiedId: false,
+      rating: 5,
+      reviewCount: 0,
+      responseRate: 100,
+      memberSince: '2026',
+      completedDeals: 0,
+    },
   };
 
   const stepLabels = [t.wizardStep1, t.wizardStep2, t.wizardStep3, t.wizardStep4];

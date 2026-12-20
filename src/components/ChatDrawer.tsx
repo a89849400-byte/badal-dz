@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, MessageCircle, Send, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { formatRelativeTime } from '../i18n/translations';
 
 export function ChatDrawer() {
   const { t, lang, isRtl, pick } = useLanguage();
+  const { currentUser } = useAuth();
   const {
-    user,
     listings,
     conversations,
     chatOpen,
@@ -206,7 +207,7 @@ export function ChatDrawer() {
                 {/* Messages */}
                 <div className="overscroll-contain-strict flex-1 overflow-y-auto p-4 space-y-2.5">
                   {activeConv.messages.map((msg) => {
-                    const isMine = msg.senderId === user.id;
+                    const isMine = Boolean(currentUser && msg.senderId === currentUser.id);
                     return (
                       <div
                         key={msg.id}

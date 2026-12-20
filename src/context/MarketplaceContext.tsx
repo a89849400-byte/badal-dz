@@ -1,16 +1,31 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type {
+  AppNotification,
+  AuditLogEntry,
+  AuthUser,
   Conversation,
   CreateListingInput,
   ExchangeOffer,
   ExchangeStatus,
   Listing,
+  ListingReport,
   ListingStatus,
-  UserProfile,
+  ModerationStatus,
+  PlatformSettings,
+  ReportReason,
+  ReportStatus,
 } from '../types/marketplace';
-import { CURRENT_USER } from '../data/seedData';
-import { chatApi, exchangesApi, listingsApi, profileApi } from '../services/api';
+import { DEFAULT_PLATFORM_SETTINGS } from '../data/seedData';
+import {
+  adminApi,
+  chatApi,
+  exchangesApi,
+  listingsApi,
+  notificationsApi,
+  profileApi,
+} from '../services/api';
 import { useLanguage } from './LanguageContext';
+import { useAuth } from './AuthContext';
 
 export interface ToastItem {
   id: string;
@@ -19,11 +34,17 @@ export interface ToastItem {
 }
 
 interface MarketplaceContextValue {
-  user: UserProfile;
   listings: Listing[];
   favorites: string[];
   offers: ExchangeOffer[];
   conversations: Conversation[];
+  notifications: AppNotification[];
+  myNotifications: AppNotification[];
+  unreadNotifications: number;
+  allUsers: AuthUser[];
+  reports: ListingReport[];
+  auditLogs: AuditLogEntry[];
+  platformSettings: PlatformSettings;
   loading: boolean;
   totalUnread: number;
 
@@ -34,6 +55,9 @@ interface MarketplaceContextValue {
 
   exchangeTarget: Listing | null;
   openExchangeModal: (listing: Listing | null) => void;
+
+  reportTarget: Listing | null;
+  openReportModal: (listing: Listing | null) => void;
 
   wizardOpen: boolean;
   editingListing: Listing | null;
@@ -49,9 +73,9 @@ interface MarketplaceContextValue {
   setActiveConversationId: (convId: string | null) => void;
   startChatForListing: (listing: Listing) => Promise<void>;
 
-  // Actions
+  // User Actions
   toggleFavorite: (listingId: string) => Promise<void>;
-  createListing: (input: CreateListingInput) => Promise<Listing>;
+  createListing: (input: CreateListingInput) => Promise<Listing | null>;
   updateListing: (id: string, patch: Partial<Listing>) => Promise<void>;
   updateListingStatus: (id: string, status: ListingStatus) => Promise<void>;
   deleteListing: (id: string) => Promise<void>;
@@ -67,6 +91,21 @@ interface MarketplaceContextValue {
     extra?: { cashDifferenceDzd?: number; note?: string }
   ) => Promise<void>;
   sendChatMessage: (conversationId: string, text: string) => Promise<void>;
+  submitListingReport: (listingId: string, reason: ReportReason, details: string) => Promise<void>;
+  markNotificationsRead: () => Promise<void>;
+  reloadAll: () => Promise<void>;
+
+  // Admin Actions
+  moderateListing: (
+    id: string,
+    moderationStatus: ModerationStatus,
+    note?: string
+  ) => Promise<void>;
+  toggleFeaturedListing: (id: string) => Promise<void>;
+  adminUpdateUser: (id: string, patch: Partial<AuthUser>, actionLabel?: { ar: string; fr: string }) => Promise<void>;
+  adminUpdateReport: (id: string, status: ReportStatus, adminNote?: string) => Promise<void>;
+  updatePlatformSettings: (patch: Partial<PlatformSettings>) => Promise<void>;
+  resetDemoData: () => Promise<void>;
 
   // Toasts
   toasts: ToastItem[];
@@ -92,15 +131,24 @@ const SIMULATED_REPLIES_FR = [
 
 export function MarketplaceProvider({ children }: { children: React.ReactNode }) {
   const { lang, t } = useLanguage();
-  const [user, setUser] = useState<UserProfile>(CURRENT_USER);
+  const { currentUser, requireAuth, refreshCurrentUser } = useAuth();
+
   const [listings, setListings] = useState<Listing[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [offers, setOffers] = useState<ExchangeOffer[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [allUsers, setAllUsers] = useState<AuthUser[]>([]);
+  const [reports, setReports] = useState<ListingReport[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [platformSettings, setPlatformSettings] = useState<PlatformSettings>(
+    DEFAULT_PLATFORM_SETTINGS
+  );
   const [loading, setLoading] = useState(true);
 
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const [exchangeTarget, setExchangeTarget] = useState<Listing | null>(null);
+  const [reportTarget, setReportTarget] = useState<Listing | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -120,23 +168,32 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     }, 3400);
   }, []);
 
+  const reloadAll = useCallback(async () => {
+    const [l, o, c, n, u, r, a, s] = await Promise.all([
+      listingsApi.list(),
+      exchangesApi.list(),
+      chatApi.list(),
+      notificationsApi.listAll(),
+      adminApi.listUsers(),
+      adminApi.listReports(),
+      adminApi.listAuditLogs(),
+      adminApi.getSettings(),
+    ]);
+    setListings(l);
+    setOffers(o);
+    setConversations(c);
+    setNotifications(n);
+    setAllUsers(u);
+    setReports(r);
+    setAuditLogs(a);
+    setPlatformSettings(s);
+  }, []);
+
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [u, l, f, o, c] = await Promise.all([
-          profileApi.getCurrentUser(),
-          listingsApi.list(),
-          profileApi.getFavorites(),
-          exchangesApi.list(),
-          chatApi.list(),
-        ]);
-        if (!active) return;
-        setUser(u);
-        setListings(l);
-        setFavorites(f);
-        setOffers(o);
-        setConversations(c);
+        await reloadAll();
       } finally {
         if (active) setLoading(false);
       }
@@ -144,7 +201,23 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadAll]);
+
+  // Reload per-user favorites whenever active account changes
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      if (!currentUser) {
+        if (active) setFavorites([]);
+        return;
+      }
+      const f = await profileApi.getFavorites(currentUser.id);
+      if (active) setFavorites(f);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [currentUser]);
 
   const openListing = useCallback((listing: Listing | null) => {
     setSelectedListing(listing);
@@ -164,20 +237,45 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     [listings, openListing]
   );
 
-  const openExchangeModal = useCallback((listing: Listing | null) => {
-    setExchangeTarget(listing);
-  }, []);
+  const openExchangeModal = useCallback(
+    (listing: Listing | null) => {
+      if (!listing) {
+        setExchangeTarget(null);
+        return;
+      }
+      requireAuth(() => setExchangeTarget(listing));
+    },
+    [requireAuth]
+  );
+
+  const openReportModal = useCallback(
+    (listing: Listing | null) => {
+      if (!listing) {
+        setReportTarget(null);
+        return;
+      }
+      requireAuth(() => setReportTarget(listing));
+    },
+    [requireAuth]
+  );
 
   const openCreateWizard = useCallback(() => {
-    setEditingListing(null);
-    setWizardOpen(true);
-  }, []);
+    requireAuth(() => {
+      setEditingListing(null);
+      setWizardOpen(true);
+    });
+  }, [requireAuth]);
 
-  const openEditWizard = useCallback((listing: Listing) => {
-    setSelectedListing(null);
-    setEditingListing(listing);
-    setWizardOpen(true);
-  }, []);
+  const openEditWizard = useCallback(
+    (listing: Listing) => {
+      requireAuth(() => {
+        setSelectedListing(null);
+        setEditingListing(listing);
+        setWizardOpen(true);
+      });
+    },
+    [requireAuth]
+  );
 
   const closeWizard = useCallback(() => {
     setWizardOpen(false);
@@ -196,12 +294,14 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const openChatDrawer = useCallback(
     (convId?: string | null) => {
-      setChatOpen(true);
-      if (convId !== undefined) {
-        setActiveConversationId(convId);
-      }
+      requireAuth(() => {
+        setChatOpen(true);
+        if (convId !== undefined) {
+          setActiveConversationId(convId);
+        }
+      });
     },
-    [setActiveConversationId]
+    [requireAuth, setActiveConversationId]
   );
 
   const closeChatDrawer = useCallback(() => {
@@ -210,7 +310,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const startChatForListing = useCallback(
     async (listing: Listing) => {
-      const conv = await chatApi.startOrGet(listing);
+      if (!currentUser) {
+        requireAuth(() => {
+          void startChatForListing(listing);
+        });
+        return;
+      }
+      const conv = await chatApi.startOrGet(listing, currentUser);
       setConversations((prev) => {
         const exists = prev.some((c) => c.id === conv.id);
         return exists
@@ -221,22 +327,39 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       setActiveConversationIdState(conv.id);
       setChatOpen(true);
     },
-    []
+    [currentUser, requireAuth]
   );
 
-  const toggleFavorite = useCallback(async (listingId: string) => {
-    const next = await profileApi.toggleFavorite(listingId);
-    setFavorites(next);
-  }, []);
+  const toggleFavorite = useCallback(
+    async (listingId: string) => {
+      if (!currentUser) {
+        requireAuth(() => {
+          void profileApi.toggleFavorite(listingId, undefined);
+        });
+        return;
+      }
+      const next = await profileApi.toggleFavorite(listingId, currentUser.id);
+      setFavorites(next);
+    },
+    [currentUser, requireAuth]
+  );
 
   const createListing = useCallback(
     async (input: CreateListingInput) => {
-      const created = await listingsApi.create(input);
+      if (!currentUser) return null;
+      const created = await listingsApi.create(input, currentUser);
       setListings((prev) => [created, ...prev]);
-      showToast(t.wizardPublishedToast, 'emerald');
+      const refreshedNotifs = await notificationsApi.listAll();
+      setNotifications(refreshedNotifs);
+      showToast(
+        created.moderationStatus === 'pending'
+          ? t.dashModerationPending
+          : t.wizardPublishedToast,
+        created.moderationStatus === 'pending' ? 'amber' : 'emerald'
+      );
       return created;
     },
-    [showToast, t.wizardPublishedToast]
+    [currentUser, showToast, t.dashModerationPending, t.wizardPublishedToast]
   );
 
   const updateListing = useCallback(
@@ -264,12 +387,23 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const deleteListing = useCallback(
     async (id: string) => {
+      const target = listings.find((l) => l.id === id);
       await listingsApi.remove(id);
       setListings((prev) => prev.filter((item) => item.id !== id));
       setSelectedListing((prev) => (prev?.id === id ? null : prev));
+      if (currentUser?.role === 'admin' && target) {
+        const log = await adminApi.addAuditLog({
+          actor: currentUser,
+          actionAr: 'حذف إعلان',
+          actionFr: 'Annonce supprimée',
+          targetLabel: target.titleFr,
+          severity: 'warning',
+        });
+        setAuditLogs((prev) => [log, ...prev]);
+      }
       showToast(t.dashDeletedToast, 'amber');
     },
-    [showToast, t.dashDeletedToast]
+    [currentUser, listings, showToast, t.dashDeletedToast]
   );
 
   const createExchangeOffer = useCallback(
@@ -279,11 +413,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       cashDifferenceDzd: number;
       note: string;
     }) => {
-      const created = await exchangesApi.create(params);
+      if (!currentUser) return;
+      const created = await exchangesApi.create({ ...params, actor: currentUser });
       setOffers((prev) => [created, ...prev]);
+      setNotifications(await notificationsApi.listAll());
       showToast(t.swapSuccess, 'emerald');
     },
-    [showToast, t.swapSuccess]
+    [currentUser, showToast, t.swapSuccess]
   );
 
   const updateOfferStatus = useCallback(
@@ -303,9 +439,10 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const sendChatMessage = useCallback(
     async (conversationId: string, text: string) => {
+      if (!currentUser) return;
       const trimmed = text.trim();
       if (!trimmed) return;
-      const updated = await chatApi.sendMessage(conversationId, trimmed, user.id);
+      const updated = await chatApi.sendMessage(conversationId, trimmed, currentUser.id);
       if (!updated) return;
       setConversations((prev) =>
         prev
@@ -313,7 +450,6 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
       );
 
-      // Realistic simulated seller response for interactive demo feel
       setTypingConvId(conversationId);
       window.setTimeout(async () => {
         const pool = lang === 'ar' ? SIMULATED_REPLIES_AR : SIMULATED_REPLIES_FR;
@@ -331,23 +467,220 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
               .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
           );
         }
-      }, 1150);
+      }, 1100);
     },
-    [lang, user.id]
+    [lang, currentUser]
+  );
+
+  const submitListingReport = useCallback(
+    async (listingId: string, reason: ReportReason, details: string) => {
+      if (!currentUser) return;
+      const created = await adminApi.createReport({
+        listingId,
+        reporter: currentUser,
+        reason,
+        details,
+      });
+      setReports((prev) => [created, ...prev]);
+      setNotifications(await notificationsApi.listAll());
+      showToast(t.reportSubmittedToast, 'amber');
+    },
+    [currentUser, showToast, t.reportSubmittedToast]
+  );
+
+  const markNotificationsRead = useCallback(async () => {
+    if (!currentUser) return;
+    await notificationsApi.markAllRead(currentUser.id);
+    setNotifications((prev) =>
+      prev.map((n) => (n.userId === currentUser.id ? { ...n, read: true } : n))
+    );
+  }, [currentUser]);
+
+  // Admin actions
+  const moderateListing = useCallback(
+    async (id: string, moderationStatus: ModerationStatus, note?: string) => {
+      const target = listings.find((l) => l.id === id);
+      const updated = await listingsApi.update(id, {
+        moderationStatus,
+        moderationNote: note,
+      });
+      if (!updated) return;
+      setListings((prev) => prev.map((item) => (item.id === id ? updated : item)));
+
+      if (currentUser) {
+        const log = await adminApi.addAuditLog({
+          actor: currentUser,
+          actionAr:
+            moderationStatus === 'approved'
+              ? 'قبول ونشر إعلان'
+              : moderationStatus === 'rejected'
+              ? 'رفض إعلان'
+              : 'إعادة إعلان للمراجعة',
+          actionFr:
+            moderationStatus === 'approved'
+              ? 'Annonce approuvée'
+              : moderationStatus === 'rejected'
+              ? 'Annonce refusée'
+              : 'Annonce mise en révision',
+          targetLabel: target?.titleFr ?? id,
+          severity: moderationStatus === 'approved' ? 'success' : 'warning',
+        });
+        setAuditLogs((prev) => [log, ...prev]);
+      }
+
+      if (target) {
+        const ntf = await notificationsApi.push({
+          userId: target.ownerId,
+          titleAr: moderationStatus === 'approved' ? 'تمت الموافقة على إعلانك' : 'تم رفض إعلانك',
+          titleFr: moderationStatus === 'approved' ? 'Annonce approuvée' : 'Annonce refusée',
+          bodyAr:
+            moderationStatus === 'approved'
+              ? `إعلان "${target.titleAr}" أصبح مرئياً لجميع المستخدمين.`
+              : `تم رفض "${target.titleAr}". ${note ?? ''}`,
+          bodyFr:
+            moderationStatus === 'approved'
+              ? `Votre annonce "${target.titleFr}" est maintenant publiée.`
+              : `Annonce "${target.titleFr}" refusée. ${note ?? ''}`,
+          type: 'moderation',
+        });
+        setNotifications((prev) => [ntf, ...prev]);
+      }
+
+      showToast(t.dashStatusToast, moderationStatus === 'approved' ? 'emerald' : 'amber');
+    },
+    [currentUser, listings, showToast, t.dashStatusToast]
+  );
+
+  const toggleFeaturedListing = useCallback(
+    async (id: string) => {
+      const target = listings.find((l) => l.id === id);
+      if (!target) return;
+      const updated = await listingsApi.update(id, { featured: !target.featured });
+      if (!updated) return;
+      setListings((prev) => prev.map((item) => (item.id === id ? updated : item)));
+      if (currentUser) {
+        const log = await adminApi.addAuditLog({
+          actor: currentUser,
+          actionAr: updated.featured ? 'تمييز إعلان في الرئيسية' : 'إلغاء تمييز إعلان',
+          actionFr: updated.featured ? 'Annonce mise à la une' : 'Retirée de la une',
+          targetLabel: target.titleFr,
+          severity: 'info',
+        });
+        setAuditLogs((prev) => [log, ...prev]);
+      }
+      showToast(t.dashStatusToast, 'emerald');
+    },
+    [currentUser, listings, showToast, t.dashStatusToast]
+  );
+
+  const adminUpdateUser = useCallback(
+    async (id: string, patch: Partial<AuthUser>, actionLabel?: { ar: string; fr: string }) => {
+      const updated = await adminApi.updateUser(id, patch);
+      if (!updated) return;
+      setAllUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
+      if (currentUser?.id === id) {
+        await refreshCurrentUser();
+      }
+      if (currentUser && actionLabel) {
+        const log = await adminApi.addAuditLog({
+          actor: currentUser,
+          actionAr: actionLabel.ar,
+          actionFr: actionLabel.fr,
+          targetLabel: updated.email,
+          severity: patch.accountStatus === 'suspended' ? 'warning' : 'success',
+        });
+        setAuditLogs((prev) => [log, ...prev]);
+      }
+      if (patch.verificationStatus === 'verified') {
+        const ntf = await notificationsApi.push({
+          userId: id,
+          titleAr: 'تم توثيق هويتك بنجاح',
+          titleFr: 'Identité vérifiée avec succès',
+          bodyAr: 'تم اعتماد طلب توثيق الهوية وإضافة شارة الثقة لحسابك.',
+          bodyFr: 'Votre identité KYC a été validée par l’administration.',
+          type: 'verification',
+        });
+        setNotifications((prev) => [ntf, ...prev]);
+      }
+      showToast(t.dashStatusToast, 'emerald');
+    },
+    [currentUser, refreshCurrentUser, showToast, t.dashStatusToast]
+  );
+
+  const adminUpdateReport = useCallback(
+    async (id: string, status: ReportStatus, adminNote?: string) => {
+      const updated = await adminApi.updateReport(id, { status, adminNote });
+      if (!updated) return;
+      setReports((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      if (currentUser) {
+        const log = await adminApi.addAuditLog({
+          actor: currentUser,
+          actionAr: status === 'resolved' ? 'حل بلاغ مستخدم' : 'تحديث حالة بلاغ',
+          actionFr: status === 'resolved' ? 'Signalement résolu' : 'Signalement mis à jour',
+          targetLabel: updated.listingId,
+          severity: 'info',
+        });
+        setAuditLogs((prev) => [log, ...prev]);
+      }
+      showToast(t.dashStatusToast, 'emerald');
+    },
+    [currentUser, showToast, t.dashStatusToast]
+  );
+
+  const updatePlatformSettings = useCallback(
+    async (patch: Partial<PlatformSettings>) => {
+      const next = await adminApi.updateSettings(patch);
+      setPlatformSettings(next);
+      if (currentUser) {
+        const log = await adminApi.addAuditLog({
+          actor: currentUser,
+          actionAr: 'تحديث إعدادات المنصة',
+          actionFr: 'Paramètres plateforme mis à jour',
+          targetLabel: 'PlatformSettings',
+          severity: 'info',
+        });
+        setAuditLogs((prev) => [log, ...prev]);
+      }
+      showToast(t.adminSettingsSaved, 'emerald');
+    },
+    [currentUser, showToast, t.adminSettingsSaved]
+  );
+
+  const resetDemoData = useCallback(async () => {
+    await adminApi.resetDemoDatabase();
+    await reloadAll();
+    await refreshCurrentUser();
+    showToast(t.adminResetDone, 'emerald');
+  }, [reloadAll, refreshCurrentUser, showToast, t.adminResetDone]);
+
+  const myNotifications = useMemo(
+    () => (currentUser ? notifications.filter((n) => n.userId === currentUser.id) : []),
+    [notifications, currentUser]
+  );
+
+  const unreadNotifications = useMemo(
+    () => myNotifications.filter((n) => !n.read).length,
+    [myNotifications]
   );
 
   const totalUnread = useMemo(
-    () => conversations.reduce((sum, c) => sum + c.unreadCount, 0),
-    [conversations]
+    () => (currentUser ? conversations.reduce((sum, c) => sum + c.unreadCount, 0) : 0),
+    [conversations, currentUser]
   );
 
   const value = useMemo<MarketplaceContextValue>(
     () => ({
-      user,
       listings,
       favorites,
       offers,
       conversations,
+      notifications,
+      myNotifications,
+      unreadNotifications,
+      allUsers,
+      reports,
+      auditLogs,
+      platformSettings,
       loading,
       totalUnread,
       selectedListing,
@@ -355,6 +688,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       openListingById,
       exchangeTarget,
       openExchangeModal,
+      reportTarget,
+      openReportModal,
       wizardOpen,
       editingListing,
       openCreateWizard,
@@ -375,16 +710,31 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       createExchangeOffer,
       updateOfferStatus,
       sendChatMessage,
+      submitListingReport,
+      markNotificationsRead,
+      reloadAll,
+      moderateListing,
+      toggleFeaturedListing,
+      adminUpdateUser,
+      adminUpdateReport,
+      updatePlatformSettings,
+      resetDemoData,
       toasts,
       showToast,
       dismissToast,
     }),
     [
-      user,
       listings,
       favorites,
       offers,
       conversations,
+      notifications,
+      myNotifications,
+      unreadNotifications,
+      allUsers,
+      reports,
+      auditLogs,
+      platformSettings,
       loading,
       totalUnread,
       selectedListing,
@@ -392,6 +742,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       openListingById,
       exchangeTarget,
       openExchangeModal,
+      reportTarget,
+      openReportModal,
       wizardOpen,
       editingListing,
       openCreateWizard,
@@ -412,6 +764,15 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       createExchangeOffer,
       updateOfferStatus,
       sendChatMessage,
+      submitListingReport,
+      markNotificationsRead,
+      reloadAll,
+      moderateListing,
+      toggleFeaturedListing,
+      adminUpdateUser,
+      adminUpdateReport,
+      updatePlatformSettings,
+      resetDemoData,
       toasts,
       showToast,
       dismissToast,

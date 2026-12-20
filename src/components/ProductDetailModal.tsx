@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Copy,
   Eye,
+  Flag,
   Heart,
   MapPin,
   Maximize2,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { getWilayaByCode } from '../data/wilayas';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { formatRelativeTime } from '../i18n/translations';
 import { getConditionLabel } from './ListingCard';
@@ -27,13 +29,14 @@ import { MorphModal } from './MorphModal';
 
 export function ProductDetailModal() {
   const { t, lang, isRtl, formatPrice, pick } = useLanguage();
+  const { currentUser } = useAuth();
   const {
-    user,
     selectedListing,
     openListing,
     favorites,
     toggleFavorite,
     openExchangeModal,
+    openReportModal,
     startChatForListing,
     showToast,
   } = useMarketplace();
@@ -55,7 +58,7 @@ export function ProductDetailModal() {
   }
 
   const listing = selectedListing;
-  const isOwner = listing.ownerId === user.id;
+  const isOwner = Boolean(currentUser && listing.ownerId === currentUser.id);
   const isSaved = favorites.includes(listing.id);
   const title = pick(listing.titleAr, listing.titleFr);
   const description = pick(listing.descriptionAr, listing.descriptionFr);
@@ -404,6 +407,18 @@ export function ProductDetailModal() {
                       </div>
                     )}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openListing(null);
+                      openReportModal(listing);
+                    }}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                    <span>{t.reportBtn}</span>
+                  </button>
                 </>
               )}
             </div>

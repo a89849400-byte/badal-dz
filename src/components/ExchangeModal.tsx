@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Plus } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { MorphModal } from './MorphModal';
 
@@ -8,8 +9,8 @@ type CashMode = 'even' | 'pay' | 'request';
 
 export function ExchangeModal() {
   const { t, formatPrice, pick } = useLanguage();
+  const { currentUser } = useAuth();
   const {
-    user,
     listings,
     exchangeTarget,
     openExchangeModal,
@@ -18,8 +19,11 @@ export function ExchangeModal() {
   } = useMarketplace();
 
   const myActiveListings = useMemo(
-    () => listings.filter((l) => l.ownerId === user.id && l.status === 'active'),
-    [listings, user.id]
+    () =>
+      currentUser
+        ? listings.filter((l) => l.ownerId === currentUser.id && l.status === 'active')
+        : [],
+    [listings, currentUser]
   );
 
   const [offeredId, setOfferedId] = useState<string>('');

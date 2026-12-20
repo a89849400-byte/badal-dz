@@ -1,30 +1,52 @@
 /**
- * Native IndexedDB storage layer with automatic localStorage fallback.
- * Stores listings, exchange offers, conversations, and metadata locally
- * so the app works as a full-stack static bundle on GitHub Pages.
+ * Native IndexedDB storage layer (v2) with automatic localStorage fallback.
+ * Stores listings, exchange offers, conversations, users, reports, notifications,
+ * audit logs, platform settings, and metadata locally for GitHub Pages static hosting.
  */
 
 const DB_NAME = 'badaldz_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+
 const STORE_LISTINGS = 'listings';
 const STORE_OFFERS = 'offers';
 const STORE_CONVERSATIONS = 'conversations';
 const STORE_META = 'meta';
+const STORE_USERS = 'users';
+const STORE_REPORTS = 'reports';
+const STORE_NOTIFICATIONS = 'notifications';
+const STORE_AUDIT_LOGS = 'audit_logs';
+const STORE_SETTINGS = 'settings';
 
 export type StoreName =
   | typeof STORE_LISTINGS
   | typeof STORE_OFFERS
   | typeof STORE_CONVERSATIONS
-  | typeof STORE_META;
+  | typeof STORE_META
+  | typeof STORE_USERS
+  | typeof STORE_REPORTS
+  | typeof STORE_NOTIFICATIONS
+  | typeof STORE_AUDIT_LOGS
+  | typeof STORE_SETTINGS;
 
 export const STORES = {
   listings: STORE_LISTINGS,
   offers: STORE_OFFERS,
   conversations: STORE_CONVERSATIONS,
   meta: STORE_META,
+  users: STORE_USERS,
+  reports: STORE_REPORTS,
+  notifications: STORE_NOTIFICATIONS,
+  auditLogs: STORE_AUDIT_LOGS,
+  settings: STORE_SETTINGS,
 } as const;
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
+
+function ensureStore(db: IDBDatabase, name: string, keyPath = 'id') {
+  if (!db.objectStoreNames.contains(name)) {
+    db.createObjectStore(name, { keyPath });
+  }
+}
 
 function openDb(): Promise<IDBDatabase | null> {
   if (dbPromise) return dbPromise;
@@ -40,18 +62,15 @@ function openDb(): Promise<IDBDatabase | null> {
 
       request.onupgradeneeded = () => {
         const db = request.result;
-        if (!db.objectStoreNames.contains(STORE_LISTINGS)) {
-          db.createObjectStore(STORE_LISTINGS, { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(STORE_OFFERS)) {
-          db.createObjectStore(STORE_OFFERS, { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(STORE_CONVERSATIONS)) {
-          db.createObjectStore(STORE_CONVERSATIONS, { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(STORE_META)) {
-          db.createObjectStore(STORE_META, { keyPath: 'key' });
-        }
+        ensureStore(db, STORE_LISTINGS);
+        ensureStore(db, STORE_OFFERS);
+        ensureStore(db, STORE_CONVERSATIONS);
+        ensureStore(db, STORE_META, 'key');
+        ensureStore(db, STORE_USERS);
+        ensureStore(db, STORE_REPORTS);
+        ensureStore(db, STORE_NOTIFICATIONS);
+        ensureStore(db, STORE_AUDIT_LOGS);
+        ensureStore(db, STORE_SETTINGS, 'key');
       };
 
       request.onsuccess = () => resolve(request.result);

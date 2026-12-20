@@ -34,7 +34,10 @@ export function HomePage() {
   }, [deepLinkId, loading, listings, openListing, navigate]);
 
   const activeListings = useMemo(
-    () => listings.filter((l) => l.status === 'active'),
+    () =>
+      listings.filter(
+        (l) => l.status === 'active' && (l.moderationStatus ?? 'approved') === 'approved'
+      ),
     [listings]
   );
 

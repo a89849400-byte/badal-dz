@@ -14,8 +14,12 @@ Algeria's #1 Marketplace for Buying, Selling, and Exchanging (Bartering) Used Pr
 - **Smart Exchange (المقايضة / التبادل) Engine**: Propose swaps from your own active listings with optional cash difference (`0`, `+ DZD`, `- DZD`) and track offers through `Pending → Accepted → Counter-Offer → Completed`.
 - **4-Step Fluid Post Ad Wizard**: Drag-and-drop multi-photo upload with client-side WebP compression, wilaya/commune cascade, and live preview card.
 - **Product-Linked Chat Drawer**: Conversation threads with quick-reply chips in Arabic & French and simulated seller responses.
-- **User Dashboard**: Manage active listings (edit, mark sold/swapped, reactivate, delete), favorites, incoming/outgoing exchange offers, and Trust Score.
-- **Client-Side Full-Stack Layer**: IndexedDB (`badaldz_db`) + `localStorage` fallback pre-seeded with 18 realistic Algerian listings, behind an async `src/services/api.ts` adapter ready to swap to Supabase / Firebase / REST via `VITE_API_PROVIDER`.
+- **Real-Website Authentication (`#/login`, `#/register`)**: Full Sign In, Sign Up, Forgot Password reset flow, Remember Me session persistence, show/hide password toggles, and post-interaction validation.
+  - **Demo Member Account:** `amine@badaldz.dz` / `User@1234`
+  - **Demo Admin Account:** `admin@badaldz.dz` / `Admin@1234`
+- **User Dashboard (`#/dashboard`)**: 5 tabs — My Ads (with moderation badges), Favorites, Exchange Offers (with custom DZD counter-offers & 4-stage tracker), Notifications, and Profile & Security Settings (edit profile, change password, demo phone OTP `123456`, submit National ID KYC).
+- **Admin Command Center (`#/admin`)**: Role-guarded 6-tab panel — Overview & Analytics (KPIs, Category & Wilaya charts), Listings Moderation (approve/reject/feature/delete), Users & KYC Verification (approve/reject KYC, promote/demote role, suspend/reactivate), Reports & Safety Queue, Exchanges Monitor, and Platform Settings (live site-wide announcement banner, ad approval toggle, registration toggle, JSON export, reset demo DB, audit log).
+- **Client-Side Full-Stack Layer**: IndexedDB v2 (`badaldz_db`) + `localStorage` fallback pre-seeded with 20 listings (18 approved + 2 pending moderation), 9 users (including pending KYC requests), 3 reports, 4 exchange offers, 5 notifications, and audit logs behind an async `src/services/api.ts` adapter ready to swap to Supabase / Firebase / REST via `VITE_API_PROVIDER`.
 
 ## Local Development
 
