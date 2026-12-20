@@ -17,12 +17,14 @@ import type {
 } from '../types/marketplace';
 import { DEFAULT_PLATFORM_SETTINGS } from '../data/seedData';
 import {
+  ACTIVE_BACKEND,
   adminApi,
   chatApi,
   exchangesApi,
   listingsApi,
   notificationsApi,
   profileApi,
+  subscribeToRealtimeUpdates,
 } from '../services/api';
 import { useLanguage } from './LanguageContext';
 import { useAuth } from './AuthContext';
@@ -203,21 +205,53 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     };
   }, [reloadAll]);
 
-  // Reload per-user favorites whenever active account changes
+  // Reload per-user favorites, RLS-scoped tables, and attach Supabase Realtime listener
   useEffect(() => {
     let active = true;
     (async () => {
       if (!currentUser) {
         if (active) setFavorites([]);
+        if (ACTIVE_BACKEND === 'supabase') {
+          await reloadAll();
+        }
         return;
       }
       const f = await profileApi.getFavorites(currentUser.id);
       if (active) setFavorites(f);
+      if (ACTIVE_BACKEND === 'supabase') {
+        await reloadAll();
+      }
     })();
+
+    if (!currentUser || ACTIVE_BACKEND !== 'supabase') {
+      return () => {
+        active = false;
+      };
+    }
+
+    const unsubscribe = subscribeToRealtimeUpdates(currentUser.id, {
+      onMessage: () => {
+        void chatApi.list().then((c) => {
+          if (active) setConversations(c);
+        });
+      },
+      onNotification: () => {
+        void notificationsApi.listAll().then((n) => {
+          if (active) setNotifications(n);
+        });
+      },
+      onOffer: () => {
+        void exchangesApi.list().then((o) => {
+          if (active) setOffers(o);
+        });
+      },
+    });
+
     return () => {
       active = false;
+      unsubscribe();
     };
-  }, [currentUser]);
+  }, [currentUser, reloadAll]);
 
   const openListing = useCallback((listing: Listing | null) => {
     setSelectedListing(listing);
@@ -449,6 +483,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           .map((c) => (c.id === conversationId ? updated : c))
           .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
       );
+
+      if (ACTIVE_BACKEND === 'supabase') return;
 
       setTypingConvId(conversationId);
       window.setTimeout(async () => {

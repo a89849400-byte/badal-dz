@@ -34,7 +34,7 @@ type AdminTab = 'overview' | 'listings' | 'users' | 'reports' | 'exchanges' | 's
 
 export function AdminDashboardPage() {
   const { t, lang, formatPrice, pick } = useLanguage();
-  const { currentUser, isAdmin, quickLogin } = useAuth();
+  const { currentUser, isAdmin, quickLogin, isLiveBackend } = useAuth();
   const {
     listings,
     allUsers,
@@ -171,17 +171,19 @@ export function AdminDashboardPage() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={async () => {
-                const admin = await quickLogin('admin');
-                showToast(`${t.authWelcomeToast} ${pick(admin.nameAr, admin.nameFr)}`, 'emerald');
-              }}
-              className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-amber-600 px-6 py-3 text-sm font-extrabold text-white shadow-md hover:bg-amber-700 cursor-pointer"
-            >
-              <ShieldCheck className="h-4.5 w-4.5" />
-              <span>{t.authDemoAdminBtn}</span>
-            </button>
+            {!isLiveBackend && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const admin = await quickLogin('admin');
+                  showToast(`${t.authWelcomeToast} ${pick(admin.nameAr, admin.nameFr)}`, 'emerald');
+                }}
+                className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-amber-600 px-6 py-3 text-sm font-extrabold text-white shadow-md hover:bg-amber-700 cursor-pointer"
+              >
+                <ShieldCheck className="h-4.5 w-4.5" />
+                <span>{t.authDemoAdminBtn}</span>
+              </button>
+            )}
             <Link
               to="/login"
               className="flex w-full sm:w-auto items-center justify-center rounded-full liquid-glass-subtle px-6 py-3 text-sm font-bold text-slate-800 dark:text-slate-100"
@@ -1094,14 +1096,16 @@ export function AdminDashboardPage() {
                   <Download className="h-3.5 w-3.5" />
                   <span>{t.adminExportJson}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void resetDemoData()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-800 dark:text-amber-300 cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{t.adminResetDemo}</span>
-                </button>
+                {!isLiveBackend && (
+                  <button
+                    type="button"
+                    onClick={() => void resetDemoData()}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-800 dark:text-amber-300 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>{t.adminResetDemo}</span>
+                  </button>
+                )}
               </div>
             </div>
           </form>

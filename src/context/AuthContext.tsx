@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { AuthUser } from '../types/marketplace';
-import { authApi } from '../services/api';
+import { ACTIVE_BACKEND, authApi } from '../services/api';
 
 export type AuthModalMode = 'login' | 'register' | 'forgot';
 
@@ -8,6 +8,7 @@ interface AuthContextValue {
   currentUser: AuthUser | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isLiveBackend: boolean;
   authReady: boolean;
 
   authModalOpen: boolean;
@@ -27,10 +28,17 @@ interface AuthContextValue {
     phone: string;
     wilayaCode: string;
     password: string;
-  }) => Promise<{ ok: boolean; user?: AuthUser; error?: 'email_taken' | 'registrations_closed' }>;
+  }) => Promise<{
+    ok: boolean;
+    user?: AuthUser;
+    needsEmailVerification?: boolean;
+    error?: 'email_taken' | 'registrations_closed';
+  }>;
   quickLogin: (role: 'user' | 'admin') => Promise<AuthUser>;
   logout: () => Promise<void>;
-  requestPasswordReset: (email: string) => Promise<{ ok: boolean; demoCode?: string }>;
+  requestPasswordReset: (
+    email: string
+  ) => Promise<{ ok: boolean; demoCode?: string; emailSent?: boolean }>;
   confirmPasswordReset: (email: string, code: string, newPassword: string) => Promise<boolean>;
   updateProfile: (
     patch: Partial<Pick<AuthUser, 'nameAr' | 'nameFr' | 'phone' | 'wilayaCode' | 'bioAr' | 'bioFr'>>
@@ -63,8 +71,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (active) setAuthReady(true);
       }
     })();
+
+    const unsubscribe = authApi.onAuthStateChange((nextUser) => {
+      if (active) setCurrentUser(nextUser);
+    });
+
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
 
@@ -122,6 +136,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password: string;
     }) => {
       const res = await authApi.register(input);
+      if (res.needsEmailVerification) {
+        return { ok: true, needsEmailVerification: true };
+      }
       if (res.user) {
         setCurrentUser(res.user);
         setAuthModalOpen(false);
@@ -202,11 +219,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setCurrentUser(refreshed);
   }, []);
 
+  const isLiveBackend = ACTIVE_BACKEND === 'supabase';
+
   const value = useMemo<AuthContextValue>(
     () => ({
       currentUser,
       isAuthenticated: Boolean(currentUser),
       isAdmin: currentUser?.role === 'admin',
+      isLiveBackend,
       authReady,
       authModalOpen,
       authModalMode,
@@ -227,6 +247,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       currentUser,
+      isLiveBackend,
       authReady,
       authModalOpen,
       authModalMode,

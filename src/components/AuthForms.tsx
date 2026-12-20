@@ -27,7 +27,7 @@ export function AuthForms({
   onModeChange,
 }: AuthFormsProps) {
   const { t, pick } = useLanguage();
-  const { login, register, quickLogin, requestPasswordReset, confirmPasswordReset } = useAuth();
+  const { login, register, quickLogin, requestPasswordReset, confirmPasswordReset, isLiveBackend } = useAuth();
   const { showToast } = useMarketplace();
 
   const [mode, setMode] = useState<AuthModalMode>(initialMode);
@@ -109,6 +109,11 @@ export function AuthForms({
         setErrorMsg(res.error === 'registrations_closed' ? t.authErrClosed : t.authErrEmailTaken);
         return;
       }
+      if (res.needsEmailVerification) {
+        setInfoMsg(t.authVerifyEmailNotice);
+        setMode('login');
+        return;
+      }
       if (res.user) {
         showToast(`${t.authWelcomeToast} ${pick(res.user.nameAr, res.user.nameFr)}`, 'emerald');
         onSuccess?.(res.user.role);
@@ -126,6 +131,11 @@ export function AuthForms({
       const res = await requestPasswordReset(resetEmail);
       if (!res.ok) {
         setErrorMsg(t.authResetNotFound);
+        return;
+      }
+      if (res.emailSent) {
+        setInfoMsg(t.authResetEmailSentNotice);
+        setMode('login');
         return;
       }
       setResetDemoCode(res.demoCode ?? '482910');
@@ -551,35 +561,37 @@ export function AuthForms({
         </div>
       )}
 
-      {/* Instant Demo Accounts */}
-      <div className="space-y-3 border-t border-slate-900/8 dark:border-white/10 pt-4">
-        <p className="text-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
-          {t.authDemoDivider}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => void handleQuickDemo('user')}
-            className="flex items-center justify-center gap-2 rounded-2xl liquid-glass-subtle border border-emerald-500/25 px-3 py-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/12 transition-colors cursor-pointer"
-          >
-            <UserCheck className="h-4 w-4 shrink-0" />
-            <span>{t.authDemoUserBtn}</span>
-          </button>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => void handleQuickDemo('admin')}
-            className="flex items-center justify-center gap-2 rounded-2xl liquid-glass-subtle border border-amber-500/30 px-3 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-500/12 transition-colors cursor-pointer"
-          >
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            <span>{t.authDemoAdminBtn}</span>
-          </button>
+      {/* Instant Demo Accounts (only in local preview mode) */}
+      {!isLiveBackend && (
+        <div className="space-y-3 border-t border-slate-900/8 dark:border-white/10 pt-4">
+          <p className="text-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            {t.authDemoDivider}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleQuickDemo('user')}
+              className="flex items-center justify-center gap-2 rounded-2xl liquid-glass-subtle border border-emerald-500/25 px-3 py-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/12 transition-colors cursor-pointer"
+            >
+              <UserCheck className="h-4 w-4 shrink-0" />
+              <span>{t.authDemoUserBtn}</span>
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleQuickDemo('admin')}
+              className="flex items-center justify-center gap-2 rounded-2xl liquid-glass-subtle border border-amber-500/30 px-3 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-500/12 transition-colors cursor-pointer"
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <span>{t.authDemoAdminBtn}</span>
+            </button>
+          </div>
+          <p className="font-num text-center text-[10.5px] text-slate-500 dark:text-slate-400">
+            {t.authDemoCredentialsNote}
+          </p>
         </div>
-        <p className="font-num text-center text-[10.5px] text-slate-500 dark:text-slate-400">
-          {t.authDemoCredentialsNote}
-        </p>
-      </div>
+      )}
     </div>
   );
 }

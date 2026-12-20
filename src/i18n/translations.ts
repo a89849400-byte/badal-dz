@@ -377,6 +377,9 @@ export const TRANSLATIONS = {
     adminKycVerified: 'موثّق',
     adminKycUnverified: 'غير موثّق',
     adminNoPendingItems: 'لا توجد عناصر مطابقة للفلتر الحالي.',
+    footerLiveNote: 'متصل بقاعدة بيانات Supabase الحية (PostgreSQL + Auth + Storage + Realtime).',
+    authVerifyEmailNotice: 'تم إنشاء حسابك! يرجى فتح بريدك الإلكتروني والنقر على رابط التفعيل لتسجيل الدخول.',
+    authResetEmailSentNotice: 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
   },
   fr: {
     brandName: 'BadalDZ',
@@ -754,6 +757,9 @@ export const TRANSLATIONS = {
     adminKycVerified: 'Vérifié',
     adminKycUnverified: 'Non vérifié',
     adminNoPendingItems: 'Aucun élément pour ce filtre.',
+    footerLiveNote: 'Connecté à Supabase en temps réel (PostgreSQL + Auth + Storage + Realtime).',
+    authVerifyEmailNotice: 'Compte créé ! Vérifiez votre boîte e-mail et cliquez sur le lien de confirmation.',
+    authResetEmailSentNotice: 'Un lien de réinitialisation a été envoyé à votre adresse e-mail.',
   },
 } as const;
 

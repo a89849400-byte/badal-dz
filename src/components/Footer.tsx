@@ -3,9 +3,12 @@ import { ArrowLeftRight, MapPin, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 
+import { ACTIVE_BACKEND } from '../services/api';
+
 export function Footer() {
   const { t, lang, toggleLang } = useLanguage();
   const { theme, toggleTheme } = useTheme();
+  const isLive = ACTIVE_BACKEND === 'supabase';
 
   return (
     <footer className="mt-16 px-4 pb-8 sm:px-6">
@@ -75,7 +78,7 @@ export function Footer() {
             </p>
             <div className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 p-3 text-xs font-medium text-emerald-900 dark:text-emerald-200">
               <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
-              <span>{t.footerDemoNote}</span>
+              <span>{isLive ? t.footerLiveNote : t.footerDemoNote}</span>
             </div>
           </div>
         </div>
