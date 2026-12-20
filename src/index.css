@@ -1,0 +1,246 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Modern Web Guidance: map <meta name="color-scheme"> back to CSS color-scheme */
+:root {
+  color-scheme: light dark;
+
+  --surface-canvas: #f4f6f3;
+  --surface-glass: rgba(255, 255, 255, 0.62);
+  --surface-glass-strong: rgba(255, 255, 255, 0.78);
+  --surface-glass-subtle: rgba(255, 255, 255, 0.42);
+  --border-glass: rgba(255, 255, 255, 0.72);
+  --border-glass-edge: rgba(15, 23, 42, 0.08);
+  --shadow-glass: 0 12px 36px -14px rgba(15, 23, 42, 0.14), 0 1px 0 0 rgba(255, 255, 255, 0.85) inset;
+  --shadow-glass-hover: 0 22px 48px -18px rgba(5, 150, 105, 0.22), 0 1px 0 0 rgba(255, 255, 255, 0.95) inset;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-emerald: #059669;
+  --accent-emerald-soft: rgba(5, 150, 105, 0.12);
+  --accent-amber: #d97706;
+  --accent-amber-soft: rgba(217, 119, 6, 0.12);
+  --blob-emerald: rgba(16, 185, 129, 0.26);
+  --blob-amber: rgba(245, 158, 11, 0.22);
+  --blob-slate: rgba(100, 116, 139, 0.22);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+.dark {
+  --surface-canvas: #070c0e;
+  --surface-glass: rgba(14, 23, 27, 0.62);
+  --surface-glass-strong: rgba(14, 23, 27, 0.82);
+  --surface-glass-subtle: rgba(18, 30, 35, 0.44);
+  --border-glass: rgba(255, 255, 255, 0.18);
+  --border-glass-edge: rgba(255, 255, 255, 0.08);
+  --shadow-glass: 0 16px 40px -14px rgba(0, 0, 0, 0.58), 0 1px 0 0 rgba(255, 255, 255, 0.14) inset;
+  --shadow-glass-hover: 0 24px 52px -18px rgba(16, 185, 129, 0.25), 0 1px 0 0 rgba(255, 255, 255, 0.24) inset;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-emerald: #10b981;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.16);
+  --accent-amber: #f59e0b;
+  --accent-amber-soft: rgba(245, 158, 11, 0.16);
+  --blob-emerald: rgba(16, 185, 129, 0.2);
+  --blob-amber: rgba(217, 119, 6, 0.16);
+  --blob-slate: rgba(71, 85, 105, 0.28);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[lang="fr"] {
+  font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.font-num {
+  font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Liquid Glass Surfaces */
+.liquid-glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-glass);
+}
+
+.liquid-glass-strong {
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-glass);
+}
+
+.liquid-glass-subtle {
+  background: var(--surface-glass-subtle);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--border-glass-edge);
+}
+
+.liquid-card-hover {
+  transition: box-shadow 0.35s ease, border-color 0.35s ease, transform 0.25s ease;
+}
+
+.liquid-card-hover:hover {
+  box-shadow: var(--shadow-glass-hover);
+}
+
+/* Ambient floating blobs */
+@keyframes blob-drift-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(36px, -28px, 0) scale(1.08);
+  }
+}
+
+@keyframes blob-drift-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-40px, 32px, 0) scale(1.06);
+  }
+}
+
+@keyframes blob-drift-c {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, 36px, 0) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-blob-a {
+    animation: blob-drift-a 18s ease-in-out infinite;
+  }
+  .animate-blob-b {
+    animation: blob-drift-b 22s ease-in-out infinite;
+  }
+  .animate-blob-c {
+    animation: blob-drift-c 26s ease-in-out infinite;
+  }
+}
+
+/* Shrinking Floating Navbar on Scroll (Modern Web Guidance) */
+@keyframes nav-shrink-surface {
+  to {
+    transform: translate3d(0, -4px, 0) scale(0.975);
+    backdrop-filter: blur(28px) saturate(195%);
+    -webkit-backdrop-filter: blur(28px) saturate(195%);
+    box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.28), 0 1px 0 0 rgba(255, 255, 255, 0.28) inset;
+  }
+}
+
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .liquid-nav-scroll {
+      animation: nav-shrink-surface auto linear both;
+      animation-timeline: scroll(block root);
+      animation-range: 0px 120px;
+    }
+  }
+}
+
+/* JS fallback class when Scroll-Driven Animations are unsupported */
+.liquid-nav-scrolled {
+  transform: translate3d(0, -4px, 0) scale(0.975);
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.28), 0 1px 0 0 rgba(255, 255, 255, 0.28) inset;
+}
+
+/* Modal / Drawer scroll containment */
+.overscroll-contain-strict {
+  overscroll-behavior: contain;
+}
+
+/* Shimmer skeleton */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.16);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  transform: translateX(-100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-shimmer::after {
+    animation: shimmer 1.5s infinite;
+  }
+}
+
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.08),
+    transparent
+  );
+}
+
+/* Clean custom scrollbars for horizontal chip strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Focus ring accessibility */
+:focus-visible {
+  outline: 2px solid var(--accent-emerald);
+  outline-offset: 2px;
+}
