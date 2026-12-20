@@ -18,7 +18,7 @@ export function Footer() {
                 <ArrowLeftRight className="h-5 w-5" strokeWidth={2.5} />
               </span>
               <div>
-                <p className="text-lg font-extrabold text-slate-900 dark:text-white leading-none">
+                <p className="font-ar-display text-lg font-extrabold text-slate-900 dark:text-white leading-none">
                   {t.brandName}
                 </p>
                 <p className="font-num text-xs font-semibold text-emerald-700 dark:text-emerald-400">

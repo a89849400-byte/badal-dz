@@ -59,13 +59,18 @@ html {
   scroll-padding-top: 6rem;
   background-color: var(--surface-canvas);
   color: var(--text-primary);
-  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Thmanyah Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+html[lang="ar"] h1,
+html[lang="ar"] .font-ar-display {
+  font-family: 'Thmanyah Serif Display', 'Thmanyah Sans', serif;
+}
+
 html[lang="fr"] {
-  font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Thmanyah Sans', system-ui, -apple-system, sans-serif;
 }
 
 body {
@@ -77,7 +82,7 @@ body {
 }
 
 .font-num {
-  font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Thmanyah Sans', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 

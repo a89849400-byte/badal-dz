@@ -31,7 +31,7 @@ export function FeaturedCarousel({ listings }: FeaturedCarouselProps) {
         <div>
           <h2
             id="featured-heading"
-            className="flex items-center gap-2 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white"
+            className="font-ar-display flex items-center gap-2 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white"
           >
             <Sparkles className="h-5 w-5 text-amber-500" />
             <span>{t.featuredTitle}</span>

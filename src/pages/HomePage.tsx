@@ -139,7 +139,7 @@ export function HomePage() {
           <div className="flex flex-wrap items-center gap-3">
             <h2
               id="latest-heading"
-              className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white"
+              className="font-ar-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white"
             >
               {t.latestTitle}
             </h2>

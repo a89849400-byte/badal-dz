@@ -9,7 +9,7 @@ Algeria's #1 Marketplace for Buying, Selling, and Exchanging (Bartering) Used Pr
 
 - **Liquid Glass UI Design System**: Translucent frosted glassmorphism (`backdrop-filter: blur(18px)`), ambient emerald / warm amber-sand / slate mesh gradients, subtle 3D pointer tilt cards, and spring micro-animations via Framer Motion.
 - **Light Frost & Dark Obsidian Glass**: Seamless two-state theme toggle with zero-FOUC `<meta name="color-scheme">` bootstrap and cross-tab sync.
-- **Bilingual AR (RTL) & FR (LTR)**: Instant language switcher dynamically updating `<html dir="rtl" | "ltr" lang="ar" | "fr">`, using `Cairo` for Arabic and `Plus Jakarta Sans` for French & DZD pricing.
+- **Bilingual AR (RTL) & FR (LTR)**: Instant language switcher dynamically updating `<html dir="rtl" | "ltr" lang="ar" | "fr">`, using `Thmanyah Sans` & `Thmanyah Serif Display` (loaded via `@dawod/thmanyah-font-web` CDN; see [Thmanyah font license](https://font.thmanyah.com/licenses) before commercial use) for Arabic and `Plus Jakarta Sans` for French & DZD pricing.
 - **All 58 Algerian Wilayas**: Searchable wilaya selector (`01` Adrar through `58` El Meniaa) with authentic communes.
 - **Smart Exchange (المقايضة / التبادل) Engine**: Propose swaps from your own active listings with optional cash difference (`0`, `+ DZD`, `- DZD`) and track offers through `Pending → Accepted → Counter-Offer → Completed`.
 - **4-Step Fluid Post Ad Wizard**: Drag-and-drop multi-photo upload with client-side WebP compression, wilaya/commune cascade, and live preview card.

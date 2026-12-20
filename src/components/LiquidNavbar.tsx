@@ -52,7 +52,7 @@ export function LiquidNavbar() {
             <ArrowLeftRight className="h-4 w-4" strokeWidth={2.5} />
           </span>
           <span className="flex flex-col leading-none">
-            <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+            <span className="font-ar-display text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
               {t.brandName}
             </span>
             <span className="font-num text-[10px] font-semibold tracking-wider text-emerald-700 dark:text-emerald-400">
